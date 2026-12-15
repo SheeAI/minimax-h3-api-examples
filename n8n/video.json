@@ -124,7 +124,7 @@
       }
     },
     {
-      "name": "Wait",
+      "name": "Wait 10 seconds before checking video status",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "id": "965b71a8-c000-400a-9e9c-400bb676b777",
@@ -324,14 +324,14 @@
       "main": [
         [
           {
-            "node": "Wait",
+            "node": "Wait 10 seconds before checking video status",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Wait": {
+    "Wait 10 seconds before checking video status": {
       "main": [
         [
           {
@@ -357,7 +357,7 @@
       "main": [
         [
           {
-            "node": "Wait",
+            "node": "Wait 10 seconds before checking video status",
             "type": "main",
             "index": 0
           }
