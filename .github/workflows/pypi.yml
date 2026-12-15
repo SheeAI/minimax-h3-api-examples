@@ -1,0 +1,22 @@
+name: Publish verified vgenv wheel
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.repository == 'SheeAI/minimax-h3-api-examples' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    timeout-minutes: 5
+    steps:
+      - name: Verify the tested release artifact
+        run: |
+          set -eu
+          mkdir dist
+          cd dist
+          wheel=vgenv-0.2.0-py3-none-any.whl
+          curl --retry 3 -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.2.0/$wheel" -o "$wheel"
+          echo "f772e316465f0699124e28b8b5456e709b94ab6fa08c167e12714a6d34bffcfd  $wheel" | sha256sum -c -
+      - name: Publish via PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
