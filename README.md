@@ -16,10 +16,10 @@ Generate 2–15 second (768p) or 4–15 second (480p) MiniMax H3 videos with a s
 
 ## Check a batch budget without an API key
 
-Install the [Node.js SDK](vgenv-node/README.md) and CLI from GitHub Releases with Node.js 22 or later. The estimate command reads the [MiniMax H3 API pricing](https://vgenv.com/en/minimax-h3-api) without creating a video.
+Install the [Node.js SDK](vgenv-node/README.md) and CLI from [npm](https://www.npmjs.com/package/@sgcy1991/vgenv) with Node.js 22 or later. The estimate command reads the [MiniMax H3 API pricing](https://vgenv.com/en/minimax-h3-api) without creating a video.
 
 ```sh
-npm install https://github.com/SheeAI/minimax-h3-api-examples/releases/download/v0.2.0/sgcy1991-vgenv-0.2.0.tgz
+npm install @sgcy1991/vgenv
 npx vgenv estimate --duration 10 --count 100
 ```
 
