@@ -1,0 +1,32 @@
+{
+  "name": "vgenv-quote",
+  "publisher": "vgenv",
+  "version": "0.1.0",
+  "displayName": "vgenv Video Quote",
+  "description": "Quote a selected prompt with the vgenv MiniMax H3 API.",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vgenv.quote",
+        "title": "vgenv: Quote selected video prompt"
+      },
+      {
+        "command": "vgenv.clear",
+        "title": "vgenv: Forget API key"
+      }
+    ]
+  },
+  "files": [
+    "extension.js",
+    "LICENSE",
+    "README.md"
+  ]
+}

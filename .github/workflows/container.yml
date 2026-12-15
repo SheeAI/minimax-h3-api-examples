@@ -1,0 +1,24 @@
+name: Build downloadable CLI container
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.repository == 'SheeAI/minimax-h3-api-examples' && github.ref == 'refs/tags/v0.2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Build, smoke-test and attach the Linux amd64 image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir context
+          for file in Dockerfile cli.mjs index.mjs .dockerignore; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vgenv-node/$file" -o "context/$file"
+          done
+          docker build -t vgenv-cli:0.2.0 context
+          docker run --rm --network none vgenv-cli:0.2.0 help | grep 'vgenv estimate'
+          docker save vgenv-cli:0.2.0 | gzip > vgenv-cli-0.2.0-linux-amd64.tar.gz
+          sha256sum vgenv-cli-0.2.0-linux-amd64.tar.gz > container.sha256
+          gh release upload v0.2.0 vgenv-cli-0.2.0-linux-amd64.tar.gz container.sha256 --repo "$GITHUB_REPOSITORY"

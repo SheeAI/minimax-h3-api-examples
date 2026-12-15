@@ -78,6 +78,12 @@ Both examples request a quote by default. Append `--submit my-unique-request-001
 - [MiniMax H3 pricing and examples](https://vgenv.com/en/minimax-h3-api)
 - [Node CLI](vgenv-node/) · [Python CLI](vgenv-python/) · [MCP setup](https://vgenv.com/mcp)
 
+## Tools and integrations
+
+- [Download the preview](https://github.com/SheeAI/minimax-h3-api-examples/releases/tag/v0.2.0) · [VS Code quote command](vscode/) · [MCP setup and skill](mcp/)
+- [Community ComfyUI nodes](https://github.com/SheeAI/ComfyUI-vgenv) for text, first frames and reference images.
+- [Video API Index](https://huggingface.co/spaces/sgcy2026/video-api-index) compares selected public rates. It is maintained by vgenv.
+
 ## Automation
 
 - [n8n workflow](n8n/) — quote first and poll an approved video.
