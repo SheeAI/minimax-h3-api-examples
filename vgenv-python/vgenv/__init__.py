@@ -6,14 +6,15 @@ Thin wrapper over the documented REST surface: https://vgenv.com/developers/docs
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
 
-DEFAULT_BASE_URL = "https://api.vgenv.com/v1"
+DEFAULT_BASE_URL = "https://api.vgenv.com/v3"
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["VgenvClient", "VgenvError"]
 
 
@@ -25,10 +26,17 @@ class VgenvError(RuntimeError):
         self.retry_after = retry_after
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 class VgenvClient:
     def __init__(self, api_key, base_url=DEFAULT_BASE_URL):
         if not api_key:
-            raise ValueError("api_key is required. Create one at https://vgenv.com/api-keys")
+            raise ValueError(
+                "api_key is required. Create one at https://vgenv.com/api-keys"
+            )
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
 
@@ -37,9 +45,16 @@ class VgenvClient:
         request_headers = {"Authorization": f"Bearer {self.api_key}", **(headers or {})}
         if encoded is not None:
             request_headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(f"{self.base_url}{path}", data=encoded, headers=request_headers, method=method)
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=encoded,
+            headers=request_headers,
+            method=method,
+        )
         try:
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.build_opener(_NoRedirect).open(
+                req, timeout=30
+            ) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
             raw = error.read().decode("utf-8", errors="replace")
@@ -47,8 +62,15 @@ class VgenvClient:
                 payload = json.loads(raw)
             except json.JSONDecodeError:
                 payload = raw
-            retry_after = int(error.headers["Retry-After"]) if error.headers.get("Retry-After", "").isdigit() else None
+            retry_after = (
+                int(error.headers["Retry-After"])
+                if error.headers.get("Retry-After", "").isdigit()
+                else None
+            )
             raise VgenvError(error.code, payload, retry_after) from error
+
+    def quote_video(self, payload):
+        return self._request("/videos/quote", method="POST", body=payload)
 
     def create_video(self, payload, *, idempotency_key=None):
         """Create a Video generation. Reuse one idempotency_key only for the same logical request."""
@@ -57,9 +79,18 @@ class VgenvClient:
 
     def get_video(self, video_id):
         """Fetch a Video resource by id, including status, progress, and price."""
+        if not re.fullmatch(r"[\w-]+", video_id):
+            raise ValueError("Invalid video id")
         return self._request(f"/videos/{video_id}")
 
-    def wait_for_video(self, video_id, *, poll_interval_seconds=8, timeout_seconds=1800, on_progress=None):
+    def wait_for_video(
+        self,
+        video_id,
+        *,
+        poll_interval_seconds=8,
+        timeout_seconds=1800,
+        on_progress=None,
+    ):
         """Poll until the Video reaches a terminal status; returns the final Video resource."""
         deadline = time.monotonic() + timeout_seconds
         current = self.get_video(video_id)

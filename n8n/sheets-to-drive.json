@@ -1,0 +1,505 @@
+{
+  "name": "MiniMax H3 · Sheets to Drive (up to 10 rows)",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "f8136a0f-5127-4542-a334-a306e3c6debb",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "6858ba7e-e5ca-4a20-a21f-6b5484139860",
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const {id,prompt,image_url}=$input.first().json;\nconst job={model:'base',tier:'swift',resolution:'768p',duration:5,aspect_ratio:'16:9',prompt,...(image_url?{image_url}:{})};\nreturn [{json:{job,submissionKey:'sheet-'+id,approvedMicros:0,currency:'USD'}}];"
+      }
+    },
+    {
+      "name": "Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "296197f2-dd53-4f9c-9c8b-529f2a2d3b0b",
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vgenv.com/v3/videos/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.job }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "8985fc1f-ba18-4277-8ccb-6bf2830120d1",
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "333c5f06-2572-4d5c-b092-e1f29a469b93",
+              "leftValue": "={{ /^[a-zA-Z0-9_-]{8,80}$/.test($('Prepare').item.json.submissionKey) && $json.price.currency === $('Prepare').item.json.currency && $json.price.amount_micros > 0 && $json.price.amount_micros === $('Prepare').item.json.approvedMicros }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "291616c9-13b8-4ff6-b20c-e2c7454db7cf",
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vgenv.com/v3/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare').item.json.job }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Prepare').item.json.submissionKey }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "id": "965b71a8-c000-400a-9e9c-400bb676b777",
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "name": "Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "177f5ad0-69c0-4d89-bbca-b3d12a1a0b12",
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.vgenv.com/v3/videos/{{ encodeURIComponent($json.id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Pending",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "08ae61a5-0355-4ad5-8075-bae2e7c1d877",
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f23fbd5-d1a6-467d-8ae4-4e352326959d",
+              "leftValue": "={{ ['preparing','queued','running'].includes($json.status) && $runIndex < 1799 && Date.now() - Date.parse($json.created_at) < 1800000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "5f43d85d-e659-467c-9505-8c0b5526ab0b",
+      "position": [
+        2640,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const v=$input.first().json;\nif(v.status!=='succeeded'||!v.output?.url) throw new Error('Check video '+v.id+' ('+v.status+') before retrying');\nreturn [{json:{id:v.id,url:v.output.url,expires:v.output.expires_at}}];"
+      }
+    },
+    {
+      "name": "Quote only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "id": "3330a540-b3b9-41e2-bb06-6a8ed84fccc9",
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read ten rows",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "9d50d748-fd33-422c-9872-ecb5fd27df75",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/REPLACE_SHEET_ID/values/Products!A2%3AC11",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "name": "Validate rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "e083e86f-2f0f-4154-813c-b4285f9c7f6f",
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.first().json.values??[];\nif(rows.length>10)throw Error('Max 10 rows');\nconst seen=new Set();\nreturn rows.filter(row=>row.length).map(([id,prompt,image_url])=>{\n if(!/^[a-zA-Z0-9_-]{8,70}$/.test(id||'')||seen.has(id)||!prompt?.trim()||(image_url&&!image_url.startsWith('https://')))throw Error('Expected unique key, prompt and optional HTTPS image');\n seen.add(id);\n return {json:{id,prompt,image_url}};\n});"
+      }
+    },
+    {
+      "name": "One row",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "id": "5bc8b0ff-a193-4b8d-a014-fc31c1569e3e",
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "name": "Fetch video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "ff9b67c4-18a7-406c-aa6a-e6746241156f",
+      "position": [
+        2860,
+        220
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "none",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Archive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "id": "78af6661-a89c-4a0e-9734-979d5feb3c6c",
+      "position": [
+        3080,
+        220
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "name": "={{ $('Result').item.json.id + '.mp4' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_FOLDER_ID"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read ten rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote": {
+      "main": [
+        [
+          {
+            "node": "Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved": {
+      "main": [
+        [
+          {
+            "node": "Create",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quote only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status": {
+      "main": [
+        [
+          {
+            "node": "Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pending": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ten rows": {
+      "main": [
+        [
+          {
+            "node": "Validate rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate rows": {
+      "main": [
+        [
+          {
+            "node": "One row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote only": {
+      "main": [
+        [
+          {
+            "node": "One row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result": {
+      "main": [
+        [
+          {
+            "node": "Fetch video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch video": {
+      "main": [
+        [
+          {
+            "node": "Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive": {
+      "main": [
+        [
+          {
+            "node": "One row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

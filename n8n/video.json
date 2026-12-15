@@ -1,0 +1,333 @@
+{
+  "name": "MiniMax H3 · Quote first, submit with approval",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "f8136a0f-5127-4542-a334-a306e3c6debb",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "6858ba7e-e5ca-4a20-a21f-6b5484139860",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const job={model:'base',tier:'swift',resolution:'768p',duration:5,aspect_ratio:'16:9',prompt:'Morning mist over a quiet lake'};\nreturn [{json:{job,submissionKey:'',approvedMicros:0,currency:'USD'}}];"
+      }
+    },
+    {
+      "name": "Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "296197f2-dd53-4f9c-9c8b-529f2a2d3b0b",
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vgenv.com/v3/videos/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.job }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "8985fc1f-ba18-4277-8ccb-6bf2830120d1",
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "333c5f06-2572-4d5c-b092-e1f29a469b93",
+              "leftValue": "={{ /^[a-zA-Z0-9_-]{8,80}$/.test($('Prepare').first().json.submissionKey) && $json.price.currency === $('Prepare').first().json.currency && $json.price.amount_micros > 0 && $json.price.amount_micros === $('Prepare').first().json.approvedMicros }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "291616c9-13b8-4ff6-b20c-e2c7454db7cf",
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vgenv.com/v3/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare').first().json.job }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Prepare').first().json.submissionKey }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "id": "965b71a8-c000-400a-9e9c-400bb676b777",
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "name": "Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "177f5ad0-69c0-4d89-bbca-b3d12a1a0b12",
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.vgenv.com/v3/videos/{{ encodeURIComponent($('Create').first().json.id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Pending",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "08ae61a5-0355-4ad5-8075-bae2e7c1d877",
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f23fbd5-d1a6-467d-8ae4-4e352326959d",
+              "leftValue": "={{ ['preparing','queued','running'].includes($json.status) && $runIndex < 179 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "5f43d85d-e659-467c-9505-8c0b5526ab0b",
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {
+        "jsCode": "const v=$input.first().json;\nif(v.status!=='succeeded'||!v.output?.url) throw new Error('Check video '+v.id+' ('+v.status+') before retrying');\nreturn [{json:{id:v.id,url:v.output.url,expires:v.output.expires_at}}];"
+      }
+    },
+    {
+      "name": "Quote only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "id": "3330a540-b3b9-41e2-bb06-6a8ed84fccc9",
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote": {
+      "main": [
+        [
+          {
+            "node": "Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved": {
+      "main": [
+        [
+          {
+            "node": "Create",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quote only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status": {
+      "main": [
+        [
+          {
+            "node": "Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pending": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

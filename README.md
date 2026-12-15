@@ -1,20 +1,31 @@
 # MiniMax H3 Video API examples
 
-Generate 4–15 second MiniMax H3 videos with a small, asynchronous REST API.
+Generate 2–15 second (768p) or 4–15 second (480p) MiniMax H3 videos with a small, asynchronous REST API.
 
 [![API status](https://img.shields.io/website?url=https%3A%2F%2Fapi.vgenv.com%2Fv1%2Fstatus&label=API)](https://vgenv.com/status)
-[![Docs](https://img.shields.io/badge/docs-v1-b9ff66)](https://vgenv.com/developers/docs)
+[![Docs](https://img.shields.io/badge/docs-v3-b9ff66)](https://vgenv.com/developers/docs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- From **$0.0015 per output second** for 480p fast generation
+- From **$0.0015 per output second** for 480p Swift generation
 - Text-to-video, first/last-frame video, and ordered reference images
 - Standard HTTP and JSON; no SDK dependency
 - Idempotent creation, cursor pagination, queue status, and cancellation
 - Paid API results are private and watermark-free
 
-> vgenv is an independent service and is not affiliated with or endorsed by MiniMax. `minimax/h3` is a vgenv public model identifier and execution commitment.
+> vgenv is an independent service and is not affiliated with or endorsed by MiniMax. `base` is a vgenv public model identifier and execution commitment.
 
-## 60-second quickstart
+## Check a batch budget without an API key
+
+From a source checkout, run either command with VGENV_API_KEY unset. These read only the [public catalog](https://vgenv.com/pricing). With a key, estimate uses the authenticated project quote and settlement currency.
+
+```sh
+node vgenv-node/cli.mjs estimate --duration 10 --count 100
+PYTHONPATH=vgenv-python python3 -m vgenv.cli estimate --duration 10 --count 100
+```
+
+Last checked 2026-12-15 against the public USD catalog. The 100-clip example returns $1.95. These are budget estimates. Paid generation and the n8n templates have not been tested end to end in this release.
+
+## Quickstart
 
 Create an API key at [vgenv API Keys](https://vgenv.com/api-keys), add Project balance, and export the key only in your server-side shell:
 
@@ -22,15 +33,15 @@ Create an API key at [vgenv API Keys](https://vgenv.com/api-keys), add Project b
 export VGENV_API_KEY="vgenv_live_..."
 ```
 
-Create a video:
+Check a quote first. This does not create a job. To pay for a generation, remove `/quote` and assign a new key per logical request.
 
 ```bash
-curl https://api.vgenv.com/v1/videos \
+curl https://api.vgenv.com/v3/videos/quote \
   -H "Authorization: Bearer $VGENV_API_KEY" \
   -H "Idempotency-Key: h3-readme-001" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "minimax/h3",
+    "model": "base",
     "tier": "fast",
     "prompt": "A cinematic paper city waking at sunrise, tiny windows lighting up one by one",
     "duration": 5,
@@ -39,10 +50,10 @@ curl https://api.vgenv.com/v1/videos \
   }'
 ```
 
-The API immediately returns a Video resource with an `id`, final price snapshot, and queue state. Poll that resource until it reaches `succeeded`, `failed`, or `cancelled`:
+Only creation returns a Video resource with an `id`, final price snapshot, and queue state. Poll that resource until it reaches `succeeded`, `failed`, or `cancelled`:
 
 ```bash
-curl "https://api.vgenv.com/v1/videos/$VIDEO_ID" \
+curl "https://api.vgenv.com/v3/videos/$VIDEO_ID" \
   -H "Authorization: Bearer $VGENV_API_KEY"
 ```
 
@@ -62,13 +73,16 @@ node quickstart.mjs
 python3 quickstart.py
 ```
 
-Both programs:
+Both examples request a quote by default. Append `--submit my-unique-request-001` to create a **paid** job, wait for completion and display a temporary private URL. Keep the same key and payload when retrying a submission.
 
-1. submit an idempotent 5-second 480p generation;
-2. print the server-authoritative quote;
-3. respect `Retry-After` while polling;
-4. stop on a terminal status; and
-5. print the signed result URL without downloading it automatically.
+- [MiniMax H3 pricing and examples](https://vgenv.com/en/minimax-h3-api)
+- [Node CLI](vgenv-node/) · [Python CLI](vgenv-python/) · [MCP setup](https://vgenv.com/mcp)
+
+## Automation
+
+- [n8n workflow](n8n/) — quote first and poll an approved video.
+- Docker from this checkout: `docker build -t vgenv-local vgenv-node`, then `docker run --rm -e VGENV_API_KEY vgenv-local estimate --count 10`.
+- Verify with `node --test cli.test.mjs n8n/test.mjs` and `PYTHONPATH=vgenv-python python3 -m unittest test_cli`.
 
 ## Image inputs
 
@@ -76,7 +90,7 @@ Use `frame_images` for a first frame, last frame, or both:
 
 ```json
 {
-  "model": "minimax/h3",
+  "model": "base",
   "prompt": "The paper bird takes flight as the camera slowly pushes in",
   "frame_images": [{
     "type": "image_url",
@@ -90,7 +104,7 @@ Use `reference_images` for up to nine ordered character, product, scene, or styl
 
 ```json
 {
-  "model": "minimax/h3",
+  "model": "base",
   "prompt": "Keep the product identity from image one and the lighting direction from image two",
   "reference_images": [
     { "type": "image_url", "image_url": { "url": "https://example.com/product.webp" } },
@@ -112,11 +126,11 @@ Images may be public HTTPS URLs or JPEG/PNG/WebP Data URLs. Each image is limite
 
 ## API resources
 
-- [MiniMax H3 API landing page](https://vgenv.com/minimax-h3-api)
+- [MiniMax H3 API landing page](https://vgenv.com/en/minimax-h3-api)
 - [Developer documentation](https://vgenv.com/developers/docs)
 - [Live API status](https://vgenv.com/status)
 - [Interactive OpenAPI](https://api.vgenv.com/docs)
-- [Free MiniMax H3 generator](https://vgenv.com/minimax-h3)
+- [Free MiniMax H3 generator](https://vgenv.com/en/minimax-h3)
 
 ## 中文说明
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vgenv"
-version = "0.1.0"
+version = "0.2.0"
 description = "Official Python client for the vgenv AI video generation API — MiniMax H3 videos, billed per output second."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -20,7 +20,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://vgenv.com"
+Homepage = "https://vgenv.com/en/minimax-h3-api"
 Documentation = "https://vgenv.com/developers/docs"
 Repository = "https://github.com/SheeAI/minimax-h3-api-examples"
 Issues = "https://github.com/SheeAI/minimax-h3-api-examples/issues"
+
+[project.scripts]
+vgenv-py = "vgenv.cli:main"

@@ -1,6 +1,6 @@
 {
   "name": "vgenv",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official Node.js client for the vgenv AI video generation API — MiniMax H3 videos, billed per output second.",
   "type": "module",
   "main": "index.mjs",
@@ -10,7 +10,8 @@
   "files": [
     "index.mjs",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "cli.mjs"
   ],
   "keywords": [
     "vgenv",
@@ -20,7 +21,7 @@
     "ai-video",
     "video-api"
   ],
-  "homepage": "https://vgenv.com",
+  "homepage": "https://vgenv.com/en/minimax-h3-api",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SheeAI/minimax-h3-api-examples.git",
@@ -31,6 +32,9 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
+  },
+  "bin": {
+    "vgenv": "cli.mjs"
   }
 }
