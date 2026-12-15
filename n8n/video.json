@@ -1,5 +1,5 @@
 {
-  "name": "MiniMax H3 · Quote first, submit with approval",
+  "name": "Quote and generate MiniMax H3 videos with manual cost approval using vgenv",
   "active": false,
   "nodes": [
     {
@@ -218,6 +218,54 @@
         220
       ],
       "parameters": {}
+    },
+    {
+      "parameters": {
+        "content": "## 1. Check the price first\nSet up one Header Auth credential with name **Authorization** and value **Bearer YOUR_API_KEY** for Quote, Create and Status. [API setup and prices](https://vgenv.com/en/minimax-h3-api)\n\nEdit the prompt in Prepare. Run manually with approvedMicros set to 0. Inspect price.currency and price.amount_micros in Quote.",
+        "height": 290,
+        "width": 620,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -350
+      ],
+      "id": "68d86ab8-a47d-42a8-9bbb-21debc26097a",
+      "name": "Get a quote"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Optional paid generation\nSet currency and approvedMicros in Prepare to the exact quoted currency and integer amount per clip. Set submissionKey to a unique 8–80 character ID using letters, digits, underscores or hyphens.\n\nRun again to authorize. Reuse the same ID only to retry identical inputs. Reset approvedMicros to 0 afterwards.",
+        "height": 290,
+        "width": 550,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -350
+      ],
+      "id": "f92ddeb6-74f0-4438-bed9-d6bebafc5f49",
+      "name": "Approve a paid run"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Retrieve the clip\nResult contains a private, temporary download URL. Save the clip before it expires. Avoid sharing execution logs.\n\nStatus polls every 10 seconds. If polling stops, check the original video ID before retrying.",
+        "height": 290,
+        "width": 710,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        -350
+      ],
+      "id": "c791da8e-be11-4140-8a08-9e6cab6366f9",
+      "name": "Handle results"
     }
   ],
   "connections": {
