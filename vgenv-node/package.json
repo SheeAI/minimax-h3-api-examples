@@ -1,5 +1,6 @@
 {
-  "name": "vgenv",
+  "name": "@sgcy1991/vgenv",
+  "publishConfig": { "access": "public" },
   "version": "0.2.0",
   "description": "Official Node.js client for the vgenv AI video generation API — MiniMax H3 videos, billed per output second.",
   "type": "module",

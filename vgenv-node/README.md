@@ -9,13 +9,13 @@ Official Node.js client for the [vgenv](https://vgenv.com) AI video generation A
 ## Install
 
 ```bash
-npm install ./vgenv-node
+npm install @sgcy1991/vgenv
 ```
 
 ## Paid creation example
 
 ```js
-import { VgenvClient } from "vgenv";
+import { VgenvClient } from "@sgcy1991/vgenv";
 
 const vgenv = new VgenvClient({ apiKey: process.env.VGENV_API_KEY });
 
@@ -55,12 +55,12 @@ Without VGENV_API_KEY, estimate reads only the public USD catalog. Other command
 Set VGENV_API_KEY on your server. Test locally with Node 22+.
 
 ```sh
-node cli.mjs estimate --duration 10 --count 100
-node cli.mjs animate https://example.org/photo.jpg --prompt "Slow pan"
-node cli.mjs generate --prompt "Slow pan" --submit shot-0001
-node cli.mjs status VIDEO_ID
-node cli.mjs download VIDEO_ID --out result.mp4
-node cli.mjs batch shots.jsonl
+npx vgenv estimate --duration 10 --count 100
+npx vgenv animate https://example.org/photo.jpg --prompt "Slow pan"
+npx vgenv generate --prompt "Slow pan" --submit shot-0001
+npx vgenv status VIDEO_ID
+npx vgenv download VIDEO_ID --out result.mp4
+npx vgenv batch shots.jsonl
 ```
 
 Only --submit creates paid jobs. Quotes do not lock prices. JSONL accepts up to 100 lines like {"prompt":"Morning fog"} with optional image_url. Retry the same ordered file and key after interruption. Do not reuse a key for different work. Installed command: vgenv.
